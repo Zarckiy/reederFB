@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>reederFB — Офлайн-читалка и озвучка книг FB2</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0f1219;
+      --card: #181d29;
+      --border: #2a3145;
+      --text: #e8ecf6;
+      --muted: #a1abc4;
+      --accent: #4f7cff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px 16px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    main {
+      max-width: 600px;
+      width: 100%;
+      padding: 28px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      line-height: 1.6;
+    }
+    h1 { margin: 0 0 10px; font-size: 28px; }
+    p { color: var(--muted); }
+    .btn {
+      display: inline-block;
+      margin-top: 12px;
+      padding: 10px 18px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .btn:hover { background: #648dff; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>reederFB</h1>
+    <p>
+      Полностью офлайн-читалка и озвучка русских книг FB2 / FB2.ZIP на Android.
+      Без интернета, без рекламы и без сбора данных. Работает локально на Silero TTS v5 и ONNX Runtime.
+    </p>
+    <p>
+      100% offline FB2 / FB2.ZIP reader and audiobook synthesizer for Android.
+      No internet permission, no ads, no data collection.
+    </p>
+    <a class="btn" href="./privacy-policy.html">Политика конфиденциальности / Privacy Policy</a>
+  </main>
+</body>
+</html>

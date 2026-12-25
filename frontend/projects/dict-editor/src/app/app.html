@@ -1,0 +1,135 @@
+<div class="app-shell">
+  <de-toolbar
+    [activeTab]="activeTab()"
+    [engine]="engine()"
+    [stats]="stats()"
+    [homographsCount]="homographs().length"
+    [surnamesCount]="surnames().length"
+    [pronunciationCount]="pronItems().length"
+    [speakers]="speakers()"
+    [selectedSpeaker]="selectedSpeaker()"
+    [selectedRate]="selectedRate()"
+    (tabChanged)="onTabChange($event)"
+    (speakerChanged)="selectedSpeaker.set($event)"
+    (rateChanged)="selectedRate.set($event)"
+    (syncClicked)="onSyncDictionaries()"
+  />
+
+  @if (errorBanner(); as err) {
+    <div class="banner banner-error">
+      <span>{{ err }}</span>
+      <button class="btn btn-ghost btn-sm" (click)="errorBanner.set(null)">Закрыть</button>
+    </div>
+  }
+
+  @if (toastMessage(); as toast) {
+    <div class="banner banner-ok">
+      <span>{{ toast }}</span>
+    </div>
+  }
+
+  <main class="workspace">
+    @if (activeTab() === 'stress') {
+      <div class="split-layout">
+        <de-word-list
+          [items]="items()"
+          [total]="totalItems()"
+          [page]="page()"
+          [pageSize]="pageSize"
+          [query]="query()"
+          [filterMode]="filterMode()"
+          [exactMatch]="exactMatch()"
+          [loading]="listLoading()"
+          [selectedWord]="selectedEntry()?.word || null"
+          [speakingKey]="api.speakingKey()"
+          (queryChanged)="onQueryChange($event)"
+          (filterChanged)="onFilterChange($event)"
+          (exactChanged)="onExactChange($event)"
+          (pageChanged)="onPageChange($event)"
+          (wordSelected)="selectWord($event)"
+          (newWordRequested)="startNewWord($event)"
+          (speakRequested)="onSpeak('row:' + $event.word, $event.silero, true)"
+        />
+
+        <de-word-editor
+          [entry]="selectedEntry()"
+          [initialWord]="newWordSeed()"
+          [isNewMode]="isNewMode()"
+          [existsInDict]="existsInDict()"
+          [preview]="previewEntry()"
+          [neuralSuggestion]="neuralSuggestion()"
+          [saving]="savingWord()"
+          [speakingKey]="api.speakingKey()"
+          (draftChanged)="onDraftChanged($event)"
+          (saveRequested)="onSaveWord($event)"
+          (deleteRequested)="onDeleteWord($event)"
+          (speakWordRequested)="onSpeak('editor:word', $event, true)"
+          (speakContextRequested)="onSpeak('editor:context', $event, false)"
+          (speakNeuralRequested)="onSpeak('editor:neural', $event, true)"
+          (stopAudioRequested)="api.stopAudio()"
+        />
+      </div>
+    } @else if (activeTab() === 'homographs') {
+      <de-homographs-editor
+        [items]="homographs()"
+        [focusWord]="focusHomographWord()"
+        [saving]="savingHomograph()"
+        [speakingKey]="api.speakingKey()"
+        (saveRequested)="onSaveHomograph($event)"
+        (deleteRequested)="onDeleteHomograph($event)"
+        (speakDirectRequested)="onSpeak($event.key, $event.text, true)"
+        (speakPhraseRequested)="onSpeak('homo:test', $event, false)"
+      />
+    } @else if (activeTab() === 'surnames') {
+      <de-surnames-editor
+        [items]="surnames()"
+        [stats]="surnamesStats()"
+        [preview]="surnamePreview()"
+        [seedDraft]="surnameSeed()"
+        [saving]="savingSurname()"
+        [speakingKey]="api.speakingKey()"
+        (previewRequested)="onPreviewSurname($event)"
+        (saveRequested)="onSaveSurname($event)"
+        (deleteRequested)="onDeleteSurname($event)"
+        (speakDirectRequested)="onSpeak($event.key, $event.text, true)"
+        (speakPhraseRequested)="onSpeak('surn:phrase', $event, false)"
+      />
+    } @else if (activeTab() === 'scanner') {
+      <div class="scroll-workspace">
+        <de-book-scanner
+          [libraryBooks]="scannerBooks()"
+          [result]="scanResult()"
+          [scanning]="scanningBook()"
+          [speakingKey]="api.speakingKey()"
+          (scanLibraryRequested)="onScanLibraryBook($event)"
+          (scanUploadRequested)="onScanUploadedBook($event)"
+          (speakRequested)="onSpeak($event.key, $event.text, true)"
+          (editInSurnamesRequested)="onEditScannedName($event)"
+        />
+      </div>
+    } @else if (activeTab() === 'phrase') {
+      <div class="scroll-workspace">
+        <de-phrase-tester
+          [result]="phraseResult()"
+          [analyzing]="phraseAnalyzing()"
+          [speakingKey]="api.speakingKey()"
+          (analyzeRequested)="onAnalyzePhrase($event)"
+          (speakPhraseRequested)="onSpeak('phrase:play', $event, phraseResult() !== null)"
+          (stopAudioRequested)="api.stopAudio()"
+          (editTokenRequested)="onEditTokenFromPhrase($event)"
+        />
+      </div>
+    } @else {
+      <div class="scroll-workspace">
+        <de-replacements-editor
+          [items]="pronItems()"
+          [saving]="savingPron()"
+          [speakingKey]="api.speakingKey()"
+          (addRequested)="onAddReplacement($event)"
+          (deleteRequested)="onDeleteReplacement($event)"
+          (speakRequested)="onSpeak('repl:' + $event.source, $event.silero, true)"
+        />
+      </div>
+    }
+  </main>
+</div>

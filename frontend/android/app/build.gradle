@@ -1,0 +1,133 @@
+apply plugin: 'com.android.application'
+
+// Загружаем параметры релизной подписи из frontend/android/keystore.properties (файл исключён из Git).
+def keystorePropertiesFile = rootProject.file('keystore.properties')
+def keystoreProperties = new Properties()
+def hasReleaseKeystore = keystorePropertiesFile.exists()
+if (hasReleaseKeystore) {
+    keystorePropertiesFile.withInputStream { stream ->
+        keystoreProperties.load(stream)
+    }
+}
+
+android {
+    namespace = "ru.reederfb.app"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "ru.reederfb.app"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode 3
+        versionName "1.2.0"
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+            // Не сжимаем бинарные ONNX-модели (.onnx) для быстрого копирования и чтения;
+            // файлы акцентуатора (.bin, .txt, .tsv) сжимаются самим контейнером APK/AAB.
+            noCompress 'onnx'
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    // Включаем раздельные APK по архитектурам только при явном флаге -PenableApkSplits=true,
+    // чтобы сборка Android App Bundle (bundleRelease) не конфликтовала с splits.abi.
+    if (project.hasProperty('enableApkSplits')) {
+        splits {
+            abi {
+                enable true
+                reset()
+                include 'arm64-v8a', 'x86_64'
+                universalApk false
+            }
+        }
+    }
+    // Разбиение Android App Bundle (.aab) для Google Play: отдельные нативные библиотеки по ABI.
+    bundle {
+        abi {
+            enableSplit = true
+        }
+        language {
+            enableSplit = false
+        }
+        density {
+            enableSplit = true
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_21
+        targetCompatibility JavaVersion.VERSION_21
+    }
+    packaging {
+        jniLibs {
+            pickFirsts += ['lib/**/libc++_shared.so']
+        }
+    }
+    signingConfigs {
+        debug {
+            // Всегда подписываем debug-сборку единым проектным ключом из tools/android-home/debug.keystore,
+            // чтобы обновления APK поверх установленного приложения работали на смартфоне и эмуляторе
+            // вне зависимости от того, задана ли переменная ANDROID_USER_HOME.
+            def projectKeystore = rootProject.file('../../tools/android-home/debug.keystore')
+            if (projectKeystore.exists()) {
+                storeFile projectKeystore
+                storePassword 'android'
+                keyAlias 'androiddebugkey'
+                keyPassword 'android'
+            }
+        }
+        if (hasReleaseKeystore) {
+            release {
+                storeFile rootProject.file(keystoreProperties['storeFile'])
+                storePassword keystoreProperties['storePassword']
+                keyAlias keystoreProperties['keyAlias']
+                keyPassword keystoreProperties['keyPassword']
+            }
+        }
+    }
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.debug
+        }
+        release {
+            if (hasReleaseKeystore) {
+                signingConfig signingConfigs.release
+            }
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+repositories {
+    flatDir{
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    // Выравниваем транзитивные версии kotlin-stdlib (1.8.22), чтобы исключить конфликт jdk7/jdk8.
+    implementation platform("org.jetbrains.kotlin:kotlin-bom:1.8.22")
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation "androidx.media:media:1.7.0"
+    // Единый лицензионно чистый (MIT) Microsoft ONNX Runtime 1.23.2 с выравниванием ELF 16 КБ
+    // для встроенной модели Silero v5 (v5_cis_base_nostress.onnx) и подключаемых CC0 VITS-голосов.
+    implementation "com.microsoft.onnxruntime:onnxruntime-android:1.23.2"
+    implementation project(':capacitor-android')
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+    implementation project(':capacitor-cordova-android-plugins')
+}
+
+apply from: 'capacitor.build.gradle'
+
+try {
+    def servicesJSON = file('google-services.json')
+    if (servicesJSON.text) {
+        apply plugin: 'com.google.gms.google-services'
+    }
+} catch(Exception e) {
+    logger.info("google-services.json not found, google-services plugin not applied.")
+}

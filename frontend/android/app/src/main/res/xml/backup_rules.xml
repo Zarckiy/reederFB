@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Правила резервного копирования для Android 6–11 (API 23–30).
+     Исключаем временный кэш и крупные бинарные модели TTS, копируемые из assets при первом запуске. -->
+<full-backup-content>
+    <exclude domain="root" path="cache" />
+    <exclude domain="file" path="v5_cis_base_nostress.onnx" />
+    <exclude domain="file" path="v5_cis_base_nostress.jit" />
+    <exclude domain="file" path="models" />
+    <exclude domain="file" path="onnx_voices" />
+</full-backup-content>

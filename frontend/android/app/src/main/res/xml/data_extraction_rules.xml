@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Правила переноса и облачного резервного копирования для Android 12+ (API 31+).
+     Исключаем кэш и тяжёлые локальные модели нейросетей (~92 МБ), чтобы не раздувать бэкап. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" path="cache" />
+        <exclude domain="file" path="v5_cis_base_nostress.onnx" />
+        <exclude domain="file" path="v5_cis_base_nostress.jit" />
+        <exclude domain="file" path="models" />
+        <exclude domain="file" path="onnx_voices" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" path="cache" />
+        <exclude domain="file" path="v5_cis_base_nostress.onnx" />
+        <exclude domain="file" path="v5_cis_base_nostress.jit" />
+        <exclude domain="file" path="models" />
+        <exclude domain="file" path="onnx_voices" />
+    </device-transfer>
+</data-extraction-rules>

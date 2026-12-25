@@ -1,0 +1,169 @@
+<!-- Корневая разметка приложения reederFB (Angular 22) -->
+<div class="app-shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">FB</div>
+      <div>
+        <h1>reederFB</h1>
+        <span class="sub">{{ deviceLabel() }}</span>
+      </div>
+    </div>
+
+    <nav class="nav-tabs">
+      <button class="nav-btn" [class.active]="activeTab() === 'library'" (click)="activeTab.set('library')">
+        Библиотека ({{ library().length }})
+      </button>
+      <button class="nav-btn" [class.active]="activeTab() === 'reader'" (click)="activeTab.set('reader')">
+        Читалка
+      </button>
+      <button
+        class="nav-btn"
+        [class.active]="activeTab() === 'drama'"
+        [class.drama-active-tab]="isDramaActive()"
+        (click)="activeTab.set('drama')"
+      >
+        🎭 Спектакль@if (isDramaActive()) { • ВКЛ}
+      </button>
+      <button class="nav-btn" [class.active]="activeTab() === 'equalizer'" (click)="activeTab.set('equalizer')">
+        Эквалайзер / Тембр
+      </button>
+      <button class="nav-btn" [class.active]="activeTab() === 'surnames'" (click)="activeTab.set('surnames')">
+        Фамилии@if (personalSurnames().length > 0) { ({{ personalSurnames().length }})}
+      </button>
+      <button class="nav-btn" [class.active]="activeTab() === 'export'" (click)="activeTab.set('export')">
+        Экспорт и словарь
+      </button>
+    </nav>
+  </header>
+
+  @if (errorBanner()) {
+    <div class="error-banner">
+      <span>{{ errorBanner() }}</span>
+      <button class="btn btn-ghost btn-sm" (click)="errorBanner.set(null)">✕</button>
+    </div>
+  }
+
+  <main class="content-area">
+    @switch (activeTab()) {
+      @case ('library') {
+        <app-library-panel
+          [books]="library()"
+          [activeBookId]="activeBook()?.id ?? null"
+          (fileUploaded)="onBookUploaded($event)"
+          (bookSelected)="openBook($event, true)"
+          (bookDeleted)="onBookDeleted($event)"
+        />
+      }
+      @case ('reader') {
+        <app-book-reader
+          [book]="activeBook()"
+          [currentParagraph]="currentParagraph()"
+          [isPlaying]="isPlaying()"
+          [fontSize]="settings().font_size_px"
+          [dramaScript]="dramaScript()"
+          (paragraphSelected)="onParagraphSelected($event)"
+          (bookmarkToggled)="onBookmarkToggled($event)"
+          (fontSizeChanged)="onFontSizeChanged($event)"
+          (dramaRoleAssigned)="onDramaParagraphRoleAssigned($event)"
+        />
+      }
+      @case ('drama') {
+        <app-audio-drama-panel
+          [book]="activeBook()"
+          [script]="dramaScript()"
+          [speakers]="speakers()"
+          [settings]="settings()"
+          [scanning]="dramaScanning()"
+          [isAndroid]="api.isAndroid"
+          [llmConfig]="llmConfig()"
+          [llmJob]="llmJob()"
+          [llmTesting]="llmTesting()"
+          [llmTestMessage]="llmTestMessage()"
+          [llmTestOk]="llmTestOk()"
+          [llmModels]="llmModels()"
+          (scanRequested)="onDramaScanRequested(false)"
+          (toggleEnabledRequested)="onDramaToggled($event)"
+          (scriptUpdated)="onDramaScriptUpdated($event)"
+          (deleteRequested)="onDramaDeleted()"
+          (previewDramaRequested)="onDramaPreviewRequested($event)"
+          (jumpToParagraph)="onDramaJumpToParagraph($event)"
+          (llmConfigSaved)="onLlmConfigSaved($event)"
+          (llmTestRequested)="onLlmTestRequested($event)"
+          (llmAnnotateRequested)="onLlmAnnotateRequested($event)"
+        />
+      }
+      @case ('equalizer') {
+        <app-equalizer-panel
+          [presets]="eqPresets()"
+          [settings]="settings()"
+          [onnxVoices]="onnxVoices()"
+          [onnxBusyId]="onnxBusyId()"
+          [voiceStyles]="voiceStyles()"
+          [voiceStyleAnalyzing]="voiceStyleAnalyzing()"
+          (settingsPatched)="onSettingsPatched($event)"
+          (testVoice)="onTestVoice()"
+          (onnxInstall)="onOnnxInstall($event)"
+          (onnxPreview)="onOnnxPreview($event)"
+          (onnxDelete)="onOnnxDelete($event)"
+          (onnxImport)="onOnnxImport($event)"
+          (voiceStyleAnalyze)="onVoiceStyleAnalyze($event)"
+          (voiceStyleApply)="onVoiceStyleApply($event)"
+          (voiceStyleImport)="onVoiceStyleImport($event)"
+          (voiceStyleDelete)="onVoiceStyleDelete($event)"
+        />
+      }
+      @case ('surnames') {
+        <app-book-surnames-panel
+          [book]="activeBook()"
+          [isAndroid]="api.isAndroid"
+          [personalSurnames]="personalSurnames()"
+          [previewWordsFn]="previewScannedWords"
+          (personalSurnamesSaved)="onPersonalSurnamesSaved($event)"
+          (speakSample)="onSpeakSample($event, 'Проверка фамилии')"
+        />
+      }
+      @case ('export') {
+        <app-export-panel
+          [book]="activeBook()"
+          [isAndroid]="api.isAndroid"
+          [dramaActive]="isDramaActive()"
+          [exportJob]="exportJob()"
+          [dictionary]="dictionary()"
+          [studioStatus]="studioStatus()"
+          [studioVoices]="studioVoices()"
+          [studioBusy]="studioBusy()"
+          (exportRequested)="onExportRequested($event)"
+          (pauseExportRequested)="onExportPauseRequested()"
+          (resumeExportRequested)="onExportResumeRequested()"
+          (cancelExportRequested)="onExportCancelRequested()"
+          (openFolder)="api.openAudiobooksFolder()"
+          (dictionarySaved)="onDictionarySaved($event)"
+          (studioVoiceUploaded)="onStudioVoiceUploaded($event)"
+          (studioVoiceDeleted)="onStudioVoiceDeleted($event)"
+          (studioVoicePreview)="onOnnxPreview($event)"
+          (studioUnloadVram)="onStudioUnloadVram()"
+        />
+      }
+    }
+  </main>
+
+  <app-player-bar
+    [book]="activeBook()"
+    [currentParagraph]="currentParagraph()"
+    [isPlaying]="isPlaying()"
+    [statusText]="statusMessage()"
+    [speakers]="speakers()"
+    [settings]="settings()"
+    [sleepMode]="sleepMode()"
+    [sleepRemainingSec]="sleepRemainingSec()"
+    [dramaActive]="isDramaActive()"
+    (togglePlay)="onTogglePlay()"
+    (prevParagraph)="stepParagraph(-1)"
+    (nextParagraph)="stepParagraph(1)"
+    (prevChapter)="stepChapter(-1)"
+    (nextChapter)="stepChapter(1)"
+    (settingsPatched)="onSettingsPatched($event)"
+    (sleepModeChanged)="onSleepModeChanged($event)"
+    (dramaToggled)="onDramaQuickToggled()"
+  />
+</div>

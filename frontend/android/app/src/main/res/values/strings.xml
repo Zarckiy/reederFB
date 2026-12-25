@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">reederFB</string>
+    <string name="title_activity_main">reederFB</string>
+    <string name="package_name">ru.reederfb.app</string>
+    <string name="custom_url_scheme">ru.reederfb.app</string>
+</resources>
