@@ -72,6 +72,16 @@ const SPEECH_VERB_STEMS: string[] = [
   'поперхну', 'пожалова', 'упрекну', 'укори', 'пригрози', 'погрози', 'фырча',
   'полюбопытствова', 'пробубне', 'передерну', 'передёрну', 'спрысну', 'прысну',
   'одерну', 'одёрну', 'одергива', 'одёргива',
+  // Основы глаголов речи и мимики настоящего времени (1-е и 3-е лицо: «кричу я», «ору я», «усмехаюсь я»).
+  'крич', 'ору', 'орёт', 'орет', 'заор', 'усмеха', 'улыба', 'шепч', 'бормоч',
+  'говор', 'произнос', 'произнош', 'спрашива', 'спрош', 'шипит', 'шиплю',
+  'реву', 'ревёт', 'ревет', 'рыч', 'мыч', 'ворч', 'бурч', 'хрип',
+  'вздыха', 'выдыха', 'кива', 'маха', 'машу', 'машет', 'хмыка', 'фырка',
+  'приказыва', 'команду', 'добавля', 'объясня', 'соглаша',
+  'смею', 'смеёт', 'смеет', 'шучу', 'шутит', 'прошу', 'просит', 'зову', 'зовёт', 'зовет',
+  'гляд', 'смотр', 'рявка', 'гарка', 'выкрикива', 'броса', 'процежива', 'выдавлива',
+  'отмахива', 'подмигива', 'хохоч', 'хихика', 'вопит', 'воплю', 'взвизгива', 'визж',
+  'огрыза', 'руга', 'ухмыля', 'хмур', 'морщ', 'отвечу', 'скажу', 'выпалю',
 ];
 
 /** Корни глаголов контакта/звонка/появления в абзаце непосредственно перед началом диалога. */
@@ -992,6 +1002,7 @@ function normalizeByCanonicalRegistry(
 function buildBookNameContext(book: ParsedBookData): BookNameContext {
   let firstPersonFemale = 0;
   let firstPersonMale = 0;
+  let firstPersonPresent = 0;
   let totalTP = 0;
   let narrationParas = 0;
 
@@ -1060,6 +1071,8 @@ function buildBookNameContext(book: ParsedBookData): BookNameContext {
     /(?:^|[^а-яё])я\s+(?:[а-яё]+\s+){0,2}[а-яё]{2,}(?:л|лся|шёл|шел|нёс|нес|тряс|вёз|вез|лез|жёг|жег|лёг|лег|мог|вык|молк|мер|тёр|тер|пёр|пер|тих|чез|рос|хрип|слеп|глох|слаб|шиб|шибся|грёб|греб|скрёб|скреб|плёл|плел|брёл|брел|цвёл|цвел|спас|пас|грыз|полз|погиб)(?=$|[^а-яё])/gi;
   const firstPersonInvFemRe = /(?:^|[^а-яё])[а-яё]{3,}(?:ла|лась)\s+я(?=$|[^а-яё])/gi;
   const firstPersonInvMascRe = /(?:^|[^а-яё])[а-яё]{2,}(?:л|лся|шёл|шел|нёс|нес)\s+я(?=$|[^а-яё])/gi;
+  const firstPersonPresentRe =
+    /(?:^|[^а-яё])(?:я\s+(?:[а-яё]+\s+){0,2}[а-яё]{2,}(?:у|ю|усь|юсь)|[а-яё]{2,}(?:у|ю|усь|юсь)\s+я)(?=$|[^а-яё])/gi;
   const thirdPersonRe =
     /(?:^|[^а-яё])(?:он|она)\s+(?:[а-яё]+\s+){0,2}[а-яё]{2,}(?:л|ла|лся|лась|шёл|шел|шла|нёс|нес|несла|мог|могла)(?=$|[^а-яё])|(?:^|[^а-яё])[а-яё]{2,}(?:л|ла|лся|лась)\s+(?:он|она)(?=$|[^а-яё])/gi;
 
@@ -1075,6 +1088,7 @@ function buildBookNameContext(book: ParsedBookData): BookNameContext {
       firstPersonMale += (text.match(firstPersonMascRe) || []).length;
       firstPersonFemale += (text.match(firstPersonInvFemRe) || []).length;
       firstPersonMale += (text.match(firstPersonInvMascRe) || []).length;
+      firstPersonPresent += (text.match(firstPersonPresentRe) || []).length;
       totalTP += (text.match(thirdPersonRe) || []).length;
 
       // Собираем имена в вводных предложениях («Звонил Сергей.», «Вошла Марина.»).
@@ -1123,6 +1137,7 @@ function buildBookNameContext(book: ParsedBookData): BookNameContext {
         firstPersonMale += (seg.text.match(firstPersonMascRe) || []).length;
         firstPersonFemale += (seg.text.match(firstPersonInvFemRe) || []).length;
         firstPersonMale += (seg.text.match(firstPersonInvMascRe) || []).length;
+        firstPersonPresent += (seg.text.match(firstPersonPresentRe) || []).length;
         totalTP += (seg.text.match(thirdPersonRe) || []).length;
 
         // В Pass 0 запрещаем неизвестные слова в самом начале предложения (allowUnknownSentenceStart = false),
@@ -1294,7 +1309,7 @@ function buildBookNameContext(book: ParsedBookData): BookNameContext {
     });
   }
 
-  const totalFP = firstPersonFemale + firstPersonMale;
+  const totalFP = firstPersonFemale + firstPersonMale + firstPersonPresent;
   const isFirstPersonBook =
     totalFP >= 3 &&
     (narrationParas <= 30
@@ -1597,9 +1612,11 @@ function extractSpeakerFromClauseRaw(
     );
 
   // Проверяем, является ли подлежащим ГЛАВНОЙ части ремарки местоимение «я» (повествование от 1-го лица).
-  // Отсекаем сложносочинённое добавление второго подлежащего («старик посмотрел на меня, и я вздрогнул»),
-  // чтобы «я» во второй части не перебивало настоящего говорящего.
-  const firstCoordClause = mainClause.split(/,\s*(?:и|а|но)\s+(?:я|он|она)(?=$|[^а-яё])/i)[0] || mainClause;
+  // Отсекаем следующие предложения («ору я, подхватывая Ваню. К моему удивлению, он ещё жив...»)
+  // и сложносочинённое добавление второго подлежащего («старик посмотрел на меня, и я вздрогнул»),
+  // чтобы «он/она» или «я» во второй части не перебивали настоящего говорящего.
+  const firstSentence = mainClause.split(/[.!?…]\s+/)[0] || mainClause;
+  const firstCoordClause = firstSentence.split(/,\s*(?:и|а|но)\s+(?:я|он|она)(?=$|[^а-яё])/i)[0] || firstSentence;
   const trimmedFirstCoord = firstCoordClause.trim();
   const hasThirdPersonSubject = /(?:^|[\s,;:—–-])(?:он|она)(?=$|[\s,;:—–.!?])/i.test(firstCoordClause);
   const startsWithFirstPerson = /^(?:(?:и|но|а|тут|потом|затем|вдруг|лишь|только)\s+)?я\s+[а-яё]{2,}/i.test(
@@ -1611,11 +1628,19 @@ function extractSpeakerFromClauseRaw(
     `(?:^|[\\s,;:—–-])(?:я\\s+(?:[а-яё]+\\s+){0,2}[а-яё]{2,}${firstPersonVerbSuffixes}|[а-яё]{2,}${firstPersonVerbSuffixes}\\s+я)(?=$|[\\s,;:—–.!?])`,
     'i',
   ).test(firstCoordClause);
+  // Поддерживаем ремарки настоящего времени 1-го лица («кричу я Ване», «ору я», «усмехаюсь я»).
+  const hasFirstPersonPresentVerb =
+    /(?:^|[\s,;:—–-])(?:я\s+(?:[а-яё]+\s+){0,2}[а-яё]{2,}(?:у|ю|усь|юсь)|[а-яё]{2,}(?:у|ю|усь|юсь)\s+я)(?=$|[\s,;:—–.!?])/i.test(
+      firstCoordClause,
+    );
   const hasFirstPersonSubject =
     !hasThirdPersonSubject &&
     (startsWithFirstPerson ||
       (/(?:^|[\s,;:—–-])я(?=$|[\s,;:—–.!?])/i.test(firstCoordClause) &&
-        (hasSpeechVerb(firstCoordClause) || hasIntroActionVerb(firstCoordClause) || hasFirstPersonPastVerb)));
+        (hasSpeechVerb(firstCoordClause) ||
+          hasIntroActionVerb(firstCoordClause) ||
+          hasFirstPersonPastVerb ||
+          hasFirstPersonPresentVerb)));
   if (hasFirstPersonSubject) {
     return {
       name: null,
@@ -1677,7 +1702,7 @@ function extractSpeakerFromClauseRaw(
   // никогда не перебивало настоящее имя («...вбежал Сергей.»).
   let sentenceStartFallback: { name: string; gender: DramaGender; fromObliqueVoice?: boolean } | null = null;
   // Запасной вариант по мимике/части тела субъекта («Лицо Питера изобразило...», «Ухмылка прорезала лицо Питера»).
-  let bodyPartFallback: { name: string; gender: DramaGender } | null = null;
+  let bodyPartFallback: { name: string; gender: DramaGender; fromLeadingMimicry?: boolean } | null = null;
   let skipObliqueChain = false;
   let seenPronounSubjectInClause = false;
   const PRONOUN_SUBJECTS = new Set<string>(['он', 'она', 'они', 'мы', 'вы', 'ты', 'я']);
@@ -1700,19 +1725,36 @@ function extractSpeakerFromClauseRaw(
     const cleanLower = stripHyphenParticle(t.lower);
     if (t.afterPreposition || t.afterGenitiveHead || skipObliqueChain) {
       // Фиксируем подтверждённого персонажа книги после подлежащего-мимики («Лицо Питера» / «ухмылка прорезала лицо Питера»),
+      // а также в конструкциях с предлогом в начале ремарки («В глазах Бороды ужас...», «На лице Анны улыбка...»),
       // но НЕ после предлога направления («глядя в лицо Вики»).
       if (
         t.afterGenitiveHead &&
         !t.afterPreposition &&
         i > 0 &&
-        SUBJECT_BODY_PART_NOUNS.has(tokens[i - 1].lower) &&
-        !tokens[i - 1].afterPreposition &&
         canonicalRegistry &&
         !bodyPartFallback
       ) {
-        const known = canonicalRegistry.get(buildNameStemKey(t.word));
-        if (known) {
-          bodyPartFallback = { name: known.canonicalName, gender: known.gender };
+        const isLeadingPrepositionalMimicry =
+          i === 2 &&
+          (tokens[0].lower === 'в' || tokens[0].lower === 'во' || tokens[0].lower === 'на') &&
+          (tokens[1].lower === 'глазах' ||
+            tokens[1].lower === 'лице' ||
+            tokens[1].lower === 'голосе' ||
+            tokens[1].lower === 'тоне' ||
+            tokens[1].lower === 'взгляде' ||
+            tokens[1].lower === 'улыбке');
+        if (
+          (SUBJECT_BODY_PART_NOUNS.has(tokens[i - 1].lower) && !tokens[i - 1].afterPreposition) ||
+          isLeadingPrepositionalMimicry
+        ) {
+          const known = canonicalRegistry.get(buildNameStemKey(t.word));
+          if (known) {
+            bodyPartFallback = {
+              name: known.canonicalName,
+              gender: known.gender,
+              fromLeadingMimicry: isLeadingPrepositionalMimicry,
+            };
+          }
         }
       }
       skipObliqueChain = true;
@@ -1861,8 +1903,9 @@ function extractSpeakerFromClauseRaw(
   }
 
   // 3. Если ни имени в И.п., ни ролевого слова нет, но ремарка описывает мимику известного героя
-  // («Лицо Питера изобразило карикатурно-хмурую маску.», «Ухмылка прорезала лицо Питера...»), возвращаем его.
-  if (!seenPronounSubjectInClause && bodyPartFallback) {
+  // («Лицо Питера изобразило карикатурно-хмурую маску.», «Ухмылка прорезала лицо Питера...»,
+  // «В глазах Бороды ужас и непонимание, когда он видит...»), возвращаем его.
+  if (bodyPartFallback && (!seenPronounSubjectInClause || bodyPartFallback.fromLeadingMimicry)) {
     return {
       name: bodyPartFallback.name,
       gender: bodyPartFallback.gender,
@@ -2238,11 +2281,12 @@ export function segmentParagraphSpeech(paragraphText: string): RawSegment[] | nu
       /[.!?…]$/.test(prevTrim) &&
       partTrim.endsWith('.') &&
       !hasFirstOrSecondPerson &&
-      /[а-яё]{3,}(?:л|ла|ло|ли|лся|лась|лось|лись)(?=$|[^а-яё])/i.test(partTrim) &&
-      (hasNextPart ||
-        SUBJECT_BODY_PART_NOUNS.has(firstWordLower) ||
-        firstWordLower === 'он' ||
-        firstWordLower === 'она')
+      (/^(?:[Вв]о?|[Нн]а)\s+(?:глазах|лице|голосе|тоне|взгляде|улыбке)\s+[А-ЯЁ][а-яё]+/.test(partTrim) ||
+        (/[а-яё]{3,}(?:л|ла|ло|ли|лся|лась|лось|лись)(?=$|[^а-яё])/i.test(partTrim) &&
+          (hasNextPart ||
+            SUBJECT_BODY_PART_NOUNS.has(firstWordLower) ||
+            firstWordLower === 'он' ||
+            firstWordLower === 'она')))
     ) {
       return true;
     }
