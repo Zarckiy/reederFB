@@ -1,4 +1,4 @@
-# Сборка Angular 21 (читалка + редактор словаря) + Capacitor + нативного Android APK.
+﻿# Сборка Angular 21 (читалка + редактор словаря) + Capacitor + нативного Android APK.
 # Все инструменты (JDK 21, Android SDK, кэш Gradle) находятся строго внутри E:\VS\reederFB\.
 
 $ErrorActionPreference = "Stop"
