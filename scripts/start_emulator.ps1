@@ -154,14 +154,14 @@ try {
         Invoke-Adb @("-s", $emuSerial, "shell", "am", "force-stop", "ru.reederfb.app") | Out-Null
 
         Write-Host "Установка APK на эмулятор ($emuSerial)..." -ForegroundColor Cyan
-        $installOut = (Invoke-Adb @("-s", $emuSerial, "install", "-r", "-d", "-t", $ApkPath) -join "`n").Trim()
+        $installOut = ((Invoke-Adb @("-s", $emuSerial, "install", "-r", "-d", "-t", $ApkPath)) -join "`n").Trim()
         Write-Host $installOut
         $installedOk = ($LASTEXITCODE -eq 0 -and $installOut -match "\bSuccess\b")
 
         if (-not $installedOk) {
             Write-Host "Обновление поверх не удалось — удаляю старый пакет и выполняю чистую установку..." -ForegroundColor Yellow
             Invoke-Adb @("-s", $emuSerial, "uninstall", "ru.reederfb.app") | Out-Null
-            $retryOut = (Invoke-Adb @("-s", $emuSerial, "install", "-t", $ApkPath) -join "`n").Trim()
+            $retryOut = ((Invoke-Adb @("-s", $emuSerial, "install", "-t", $ApkPath)) -join "`n").Trim()
             Write-Host $retryOut
             if ($LASTEXITCODE -ne 0 -or $retryOut -notmatch "\bSuccess\b") {
                 throw "Не удалось установить APK после переустановки (код $LASTEXITCODE): $retryOut"
@@ -169,7 +169,7 @@ try {
         }
 
         # Проверяем фактически установленную версию пакета на эмуляторе.
-        $dumpOut = (Invoke-Adb @("-s", $emuSerial, "shell", "dumpsys", "package", "ru.reederfb.app") -join "`n")
+        $dumpOut = ((Invoke-Adb @("-s", $emuSerial, "shell", "dumpsys", "package", "ru.reederfb.app")) -join "`n")
         $instCode = if ($dumpOut -match "versionCode=(\d+)") { $Matches[1] } else { $null }
         $instName = if ($dumpOut -match "versionName=([^\s]+)") { $Matches[1] } else { $null }
         $lastUpd = if ($dumpOut -match "lastUpdateTime=([^\r\n]+)") { $Matches[1].Trim() } else { "неизвестно" }
@@ -180,7 +180,7 @@ try {
         }
 
         Write-Host "Запуск приложения reederFB (полный перезапуск процесса)..." -ForegroundColor Green
-        $startOut = (Invoke-Adb @("-s", $emuSerial, "shell", "am", "start", "-W", "-S", "-n", "ru.reederfb.app/.MainActivity") -join "`n").Trim()
+        $startOut = ((Invoke-Adb @("-s", $emuSerial, "shell", "am", "start", "-W", "-S", "-n", "ru.reederfb.app/.MainActivity")) -join "`n").Trim()
         if ($startOut) { Write-Host $startOut }
         if ($LASTEXITCODE -ne 0) {
             throw "Не удалось запустить приложение через adb am start (код $LASTEXITCODE): $startOut"
